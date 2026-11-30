@@ -34,7 +34,6 @@ class GatePass(Document):
 				apply_workflow(self, "Send to Manager") 
 		
 		if self.gatepass_type == "Out-Personal Work":
-			# frappe.throw(f"Workfloe :  {self.as_dict()}")
 			if self.in_time and self.workflow_state == 'Out Confirmed':
 				apply_workflow(self, "In Confirm")
 		

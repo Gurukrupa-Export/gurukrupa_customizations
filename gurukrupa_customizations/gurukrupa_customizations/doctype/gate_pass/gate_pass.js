@@ -78,18 +78,28 @@ frappe.ui.form.on('Gate Pass', {
 		}
  
 	},
+	onload(frm) {
+		if((frm.doc.gatepass_type === 'Inter-Movement' && frm.doc.inter_in_time) 
+				&& (frm.doc.workflow_state === 'In For Department' ) && frm.doc.inter_out_time){
+			frm.doc.inter_out_time = '';       // set on doc directly (no dirty flag)
+        	frm.refresh_field('inter_out_time'); 
+
+		}
+
+	},
 	after_workflow_action(frm) {
         setTimeout(() => {
-            if(frm.doc.gatepass_type === 'Inter-Movement' && frm.doc.workflow_state === 'Out For Department' && !frm.doc.in_time){
+			if(frm.doc.gatepass_type === 'Inter-Movement' && frm.doc.workflow_state === 'Out For Department' && !frm.doc.in_time){
 				frm.set_value('out_time', frappe.datetime.now_datetime());
 				frm.save()
 			}
-            if(frm.doc.gatepass_type === 'Inter-Movement' && frm.doc.workflow_state === 'In For Department'){
+			if(frm.doc.gatepass_type === 'Inter-Movement' && frm.doc.workflow_state === 'In For Department'){
 				frm.set_value('inter_in_time', frappe.datetime.now_datetime());
+				frm.set_value('inter_out_time', '');
 				frm.save()
 			}
 			// if(frm.doc.gatepass_type === 'Inter-Movement' && frm.doc.workflow_state === 'Send to Floor Security' && frm.doc.inter_in_time){
-			if(frm.doc.gatepass_type === 'Inter-Movement' && frm.doc.inter_in_time){
+			if((frm.doc.gatepass_type === 'Inter-Movement' && frm.doc.inter_in_time) && (frm.doc.workflow_state === 'Send to Floor Security' )){
 				frm.set_value('inter_out_time', frappe.datetime.now_datetime());
 				frm.save()
 			}
@@ -98,6 +108,7 @@ frappe.ui.form.on('Gate Pass', {
 				frm.save()
 			}
         }, 100);
+		frm.doc.reload_doc()
     },
     gatepass_type(frm) {
         if (["In-Visitor", "For Interview"].includes(frm.doc.gatepass_type)) {
@@ -124,7 +135,7 @@ frappe.ui.form.on('Gate Pass', {
 			frappe.db.get_value("Employee", {attendance_device_id: frm.doc.punch_id}, ["name", "employee_name", "department", "company","branch", "designation"], (r)=>{
 				frm.set_value("employee", r.name)
 				frm.set_value("visitor_name", r.employee_name)
-				frm.set_value("department", r.department)
+				// frm.set_value("department", r.department)
 				frm.set_value("company_name", r.company)
 				frm.set_value("branch", r.branch)
 				frm.set_value("designation", r.designation)
