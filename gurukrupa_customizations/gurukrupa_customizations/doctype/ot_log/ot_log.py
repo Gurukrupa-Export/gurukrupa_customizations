@@ -1,63 +1,72 @@
 # Copyright (c) 2023, 8848 Digital LLP and contributors
 # For license information, please see license.txt
 
+from datetime import timedelta
+
 import frappe
 from frappe.model.document import Document
 from frappe.utils import getdate
-from gke_customization.gke_hrms.doctype.monthly_in_out_log.monthly_in_out_log import get_attendance_details_by_date, fmt_td_or_value, to_duration_seconds
+
+from gke_customization.gke_hrms.ot_resolver import RES_AUTO_OT, RES_PENDING
 
 
 class OTLog(Document):
-	
 	def after_insert(self):
 		self.update_monthly_in_out_log()
 
+	def after_delete(self):
+		self.update_monthly_in_out_log()
+
 	def update_monthly_in_out_log(self):
-		"""
-		Recalculate Monthly In-Out Log when OT Log changes
-		"""
+		"""Refresh the day's Monthly In-Out Log after this OT Log is created, changed, cancelled or deleted."""
 		try:
 			if not self.employee or not self.attendance_date:
 				return
 
 			attendance_date = getdate(self.attendance_date)
-
 			mil_name = frappe.db.get_value(
 				"Monthly In-Out Log",
 				{
 					"employee": self.employee,
 					"company": self.company,
 					"attendance_date": attendance_date,
-					"docstatus": ["in", [0, 1]],
+					"docstatus": ["<", 2],
 				},
 				"name",
 			)
-
 			if not mil_name:
 				return
 
 			mil = frappe.get_doc("Monthly In-Out Log", mil_name)
-
-			res = get_attendance_details_by_date(
-				mil.company,
-				mil.employee,
-				attendance_date
+			mil.populate_from_attendance()
+			self.clear_ot_from_monthly_in_out_log(mil, attendance_date)
+		except Exception:
+			frappe.log_error(
+				title="Monthly In-Out Log Update Error - OT Log",
+				message=frappe.get_traceback(),
+				reference_doctype=self.doctype,
+				reference_name=self.name,
 			)
 
-			records = res.get("records") or []
-			if not records:
-				return
+	def clear_ot_from_monthly_in_out_log(self, mil, attendance_date):
+		"""Remove OT hours and the Approved OT resolution once the day has no active OT Log left."""
+		active_ot_logs = frappe.get_all(
+			"OT Log",
+			filters={
+				"employee": self.employee,
+				"attendance_date": attendance_date,
+				"is_cancelled": 0,
+			},
+			pluck="allow",
+		)
 
-			record = records[0]
+		updates = {}
+		if not active_ot_logs and mil.ot_hrs:
+			updates["ot_hrs"] = timedelta(0)
 
-			mil.db_set("spent_hrs", to_duration_seconds(record.get("spent_hrs")))
-			mil.db_set("net_wrk_hrs" , fmt_td_or_value(record.get("net_wrk_hrs")))
-			mil.db_set("p_out_hrs", fmt_td_or_value(record.get("p_out_hrs")))
-			mil.db_set("ot_hrs", fmt_td_or_value(record.get("ot_hours"))) 
-		except Exception as e:
-			frappe.log_error(message=f"Error updating Monthly In-Out Log: {e}", title="Monthly In-Out Log Update Error - OT Log")
+		if mil.resolution_status == RES_AUTO_OT and not any(active_ot_logs):
+			updates["resolution_status"] = RES_PENDING if mil.punch_error else ""
+			updates["resolution_remarks"] = ""
 
-	def after_delete(self):
-		self.update_monthly_in_out_log()
-		
-		
+		if updates:
+			frappe.db.set_value(mil.doctype, mil.name, updates, update_modified=False)
