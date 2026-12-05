@@ -81,10 +81,17 @@ frappe.query_reports["Monthly In-Out"] = {
 			get_data: function(txt) {
 				var filters = get_filter_dict(frappe.query_report)
 				if (!filters) filters = {}
+
+				if(filters.company || filters.department){
+					filters.status = ["not in", ["Inactive", "Left"]];	
+				}
+				// console.log('filters',filters, txt);
+
 				return frappe.db.get_link_options('Employee', txt, filters);
 			},
 			"on_change": function(query_report){
 				var emp_list = query_report.get_filter_value('employees')
+				// console.log('emp_list', emp_list)
 				query_report.current_emp = 0
 				query_report.emp_count = emp_list.length
 				set_employee(query_report, query_report.current_emp)
@@ -107,10 +114,10 @@ frappe.query_reports["Monthly In-Out"] = {
 				let emp =  frappe.query_report.get_filter_value('cur_employee');
 				let employees = query_report.get_filter_value('employees')
 				var idx = employees.indexOf(emp)
-				if (idx>0) {
+				if (idx >= 0) {
 					query_report.current_emp = idx
 				}
-				set_employee_details(query_report)
+				set_employee_details(query_report, emp)
 			},
 		},
 		{
@@ -151,6 +158,12 @@ frappe.query_reports["Monthly In-Out"] = {
 			"label":"Punch ID",
 			"fieldtype": "Data",
 			"fieldname": "punch_id",
+			"read_only": 1
+		},
+		{
+			"label":"Branch",
+			"fieldtype": "Data",
+			"fieldname": "branch",
 			"read_only": 1
 		},
 		{
@@ -240,27 +253,37 @@ frappe.query_reports["Monthly In-Out"] = {
 					"employee": emp
 				});
 			}
+			console.log('update done...... 20-11-26');
 		}).addClass("btn-primary")
 		fetch_employees(report)
 	}
 };
 
 function set_employee(query_report, index, preset = false) {
-	var employees = query_report.get_filter_value('employees')
+	var employees = query_report.get_filter_value('employees') || []
+	var emp = employees[index] || null;
+	
+	set_employee_details(query_report,emp)
+	console.log('set_employee_details - set_employee', emp);
+
 	query_report.set_filter_value({
 		"cur_employee": employees[index] || null,
 		"employee": preset ? employees[index] : null
 	});
 }
 
-function set_employee_details(query_report) {
-	var employee = query_report.get_filter_value('cur_employee');
-	frappe.db.get_value("Employee", employee, ["employee_name", "department", "designation", "attendance_device_id", "default_shift"], (r)=> {
+function set_employee_details(query_report, employee) {
+	// var employee = query_report.get_filter_value('cur_employee');
+
+	console.log('set_employee_details', employee);
+
+	frappe.db.get_value("Employee", employee, ["employee_name", "department", "designation", "attendance_device_id", "default_shift","branch"], (r)=> {
 		query_report.set_filter_value({
 			"emp_name": r.employee_name,
 			"designation": r.designation,
 			"emp_department": r.department,
-			"punch_id": r.attendance_device_id
+			"punch_id": r.attendance_device_id,
+			"branch": r.branch
 		});
 		frappe.db.get_value("Shift Type", r.default_shift, "shift_hours", (shift)=>{
 			query_report.set_filter_value({
@@ -272,20 +295,27 @@ function set_employee_details(query_report) {
 
 function fetch_employees(query_report) {
 	var filters = get_filter_dict(query_report)
-	if (filters){
-		frappe.db.get_list("Employee",{"filters" : filters, "pluck":"name", "order_by":"name"}).then((r)=>{
-			query_report.set_filter_value("employees",r)
-			if (r.length != 0) {
-				query_report.current_emp = 0
-				query_report.emp_count = r.length
-				set_employee(query_report, query_report.current_emp)
+	if (filters){		
+		frappe.db.get_list("Employee", {
+			filters: {
+				...filters,                // existing dynamic filters (if any)
+				status: ["not in", ["Inactive", "Left"]]
+			},
+			pluck: "name",
+			order_by: "name",
+			limit: 30
+		}).then((r) => {
+			query_report.set_filter_value("employees", r);
+
+			if (r.length) {
+				query_report.current_emp = 0;
+				query_report.emp_count = r.length;
+				set_employee(query_report, query_report.current_emp);
+			} else {
+				query_report.set_filter_value("employee", null);
 			}
-			else {
-				query_report.set_filter_value({
-					"employee": null
-				});		
-			}
-		})
+		});
+		// console.log(filters);
 	}
 	else {
 		query_report.emp_count = 0
@@ -297,6 +327,7 @@ function fetch_employees(query_report) {
 			"designation": null,
 			"emp_department": null,
 			"punch_id": null,
+			"branch": null,
 			"shift_hrs": 0
 		});
 	}
