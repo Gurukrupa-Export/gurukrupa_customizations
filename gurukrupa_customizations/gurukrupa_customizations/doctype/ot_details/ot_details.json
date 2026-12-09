@@ -14,7 +14,6 @@
   "ot_request_hrs",
   "column_break_lsnag",
   "allow",
-  "allow_excess_ot",
   "allowed_ot",
   "work_location",
   "from_time",
@@ -204,13 +203,6 @@
    "fieldtype": "Check",
    "label": "Weekly Off",
    "read_only": 1,
-   "allow_on_submit": 1
-  },
-  {
-   "default": "0",
-   "fieldname": "allow_excess_ot",
-   "fieldtype": "Check",
-   "label": "Allow Excess OT",
    "allow_on_submit": 1
   },
   {
