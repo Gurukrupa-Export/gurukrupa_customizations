@@ -2,13 +2,43 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import format_date, format_time, get_link_to_form, getdate
 from gke_customization.gke_hrms.doctype.monthly_in_out_log.monthly_in_out_log import (
 	refresh_monthly_in_out_logs,
 )
 
 class PersonalOutLog(Document):
+
+	def validate(self):
+		self.validate_duplicate_entry()
+
+	def validate_duplicate_entry(self):
+		if self.is_cancelled or not (self.employee and self.date and self.out_time):
+			return
+
+		existing_log = frappe.db.get_value(
+			"Personal Out Log",
+			{
+				"employee": self.employee,
+				"date": self.date,
+				"out_time": self.out_time,
+				"is_cancelled": 0,
+				"name": ["!=", self.name],
+			},
+			"name",
+		)
+		if existing_log:
+			frappe.throw(
+				_("Personal Out Log {0} already exists for Employee {1} on {2} with Out Time {3}").format(
+					get_link_to_form("Personal Out Log", existing_log),
+					frappe.bold(self.employee),
+					frappe.bold(format_date(self.date)),
+					frappe.bold(format_time(self.out_time)),
+				),
+				title=_("Duplicate Entry"),
+			)
 
 	def after_insert(self):
 		self.update_monthly_in_out_log()
