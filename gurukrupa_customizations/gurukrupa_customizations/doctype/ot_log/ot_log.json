@@ -21,6 +21,7 @@
   "attendance",
   "is_cancelled",
   "is_system_generated",
+  "ot_request",
   "employee_details_section",
   "company",
   "department",
@@ -169,6 +170,15 @@
    "fieldtype": "Check",
    "label": "Is System Generated",
    "read_only": 1
+  },
+  {
+   "fieldname": "ot_request",
+   "fieldtype": "Link",
+   "label": "OT Request",
+   "no_copy": 1,
+   "options": "OT Request",
+   "read_only": 1,
+   "search_index": 1
   }
  ],
  "index_web_pages_for_search": 1,
