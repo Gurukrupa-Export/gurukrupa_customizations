@@ -14,13 +14,17 @@
   "ot_request_hrs",
   "column_break_lsnag",
   "allow",
-  "allow_excess_ot",
   "allowed_ot",
+  "work_location",
+  "from_time",
+  "to_time",
   "remarks",
   "first_in",
   "last_out",
   "attendance",
   "ot_log",
+  "in_checkin",
+  "out_checkin",
   "section_break_nzymg",
   "company",
   "designation",
@@ -32,6 +36,7 @@
  ],
  "fields": [
   {
+   "allow_on_submit": 1,
    "fieldname": "employee",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -40,12 +45,14 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "employee_name",
    "fieldtype": "Data",
    "label": "Employee Name",
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "attendance_date",
    "fieldtype": "Date",
@@ -54,6 +61,7 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "attn_ot_hrs",
    "fieldtype": "Time",
@@ -63,6 +71,26 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "weekly_off",
+   "fieldtype": "Check",
+   "label": "Weekly Off",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "ot_request_hrs",
+   "fieldtype": "Time",
+   "label": "OT Req Hrs",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_lsnag",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
    "columns": 1,
    "default": "0",
    "fieldname": "allow",
@@ -71,6 +99,7 @@
    "label": "Allow"
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "allowed_ot",
    "fieldtype": "Time",
@@ -79,6 +108,35 @@
    "precision": "1"
   },
   {
+   "allow_on_submit": 1,
+   "depends_on": "eval:parent.doctype==\"OT Request\"",
+   "fieldname": "work_location",
+   "fieldtype": "Select",
+   "label": "Work Location",
+   "options": "\nOffice\nWFH\nOD"
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "eval:parent.doctype==\"OT Request\"",
+   "fieldname": "from_time",
+   "fieldtype": "Datetime",
+   "label": "From Time"
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "eval:parent.doctype==\"OT Request\"",
+   "fieldname": "to_time",
+   "fieldtype": "Datetime",
+   "label": "To Time"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  },
+  {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "first_in",
    "fieldtype": "Time",
@@ -87,6 +145,7 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "columns": 1,
    "fieldname": "last_out",
    "fieldtype": "Time",
@@ -95,6 +154,7 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "attendance",
    "fieldtype": "Link",
    "label": "Attendance",
@@ -102,13 +162,31 @@
    "read_only": 1
   },
   {
-   "fieldname": "column_break_lsnag",
-   "fieldtype": "Column Break"
-  },
-  {
+   "allow_on_submit": 1,
    "fieldname": "ot_log",
    "fieldtype": "Data",
    "label": "OT Log",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "eval:parent.doctype==\"OT Request\"",
+   "fieldname": "in_checkin",
+   "fieldtype": "Link",
+   "label": "In Checkin",
+   "no_copy": 1,
+   "options": "Employee Checkin",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "eval:parent.doctype==\"OT Request\"",
+   "fieldname": "out_checkin",
+   "fieldtype": "Link",
+   "label": "Out Checkin",
+   "no_copy": 1,
+   "options": "Employee Checkin",
    "read_only": 1
   },
   {
@@ -117,6 +195,7 @@
    "label": "Employee Details"
   },
   {
+   "allow_on_submit": 1,
    "fetch_from": "employee.company",
    "fieldname": "company",
    "fieldtype": "Link",
@@ -125,6 +204,7 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "fetch_from": "employee.designation",
    "fieldname": "designation",
    "fieldtype": "Link",
@@ -133,44 +213,7 @@
    "read_only": 1
   },
   {
-   "fieldname": "column_break_9aur2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fetch_from": "employee.branch",
-   "fieldname": "branch",
-   "fieldtype": "Link",
-   "label": "Branch",
-   "options": "Branch",
-   "read_only": 1
-  },
-  {
-   "fetch_from": "employee.department",
-   "fieldname": "department",
-   "fieldtype": "Link",
-   "label": "Department",
-   "options": "Department",
-   "read_only": 1
-  },
-  {
-   "fieldname": "remarks",
-   "fieldtype": "Small Text",
-   "label": "Remarks"
-  },
-  {
-   "default": "0",
-   "fieldname": "weekly_off",
-   "fieldtype": "Check",
-   "label": "Weekly Off",
-   "read_only": 1
-  },
-  {
-   "default": "0",
-   "fieldname": "allow_excess_ot",
-   "fieldtype": "Check",
-   "label": "Allow Excess OT"
-  },
-  {
+   "allow_on_submit": 1,
    "fieldname": "shift",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -179,9 +222,25 @@
    "read_only": 1
   },
   {
-   "fieldname": "ot_request_hrs",
-   "fieldtype": "Time",
-   "label": "OT Req Hrs",
+   "fieldname": "column_break_9aur2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fetch_from": "employee.branch",
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Branch",
+   "options": "Branch",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fetch_from": "employee.department",
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Department",
    "read_only": 1
   },
   {
@@ -195,7 +254,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-09-16 17:43:12.103546",
+ "modified": "2026-12-29 12:00:00.000000",
  "modified_by": "bhavika_p@gkexport.com",
  "module": "Gurukrupa Customizations",
  "name": "OT Details",
